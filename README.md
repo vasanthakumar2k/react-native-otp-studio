@@ -25,6 +25,7 @@ Circle · Square · Rounded · Pill · Underline · Glass effect · Colors · Sh
 
 - [Why this package](#why-this-package)
 - [Install](#install)
+- [Version support](#version-support)
 - [Quick start](#quick-start)
 - [Length](#length)
 - [Shapes](#shapes)
@@ -87,6 +88,39 @@ npx expo install react-native-otp-studio
 ```
 
 There are no extra steps. You don't need to link anything, run `pod install` or rebuild.
+
+## Version support
+
+There is no native code, so the real limits come from the React Native version you use. Minimum = oldest setup that works. Maximum = the setup the package is built and tested with.
+
+| Tool / Platform | Minimum (basic support) | Maximum (latest tested) |
+| --- | --- | --- |
+| React | 18.0.0 | 19.3.x |
+| React Native | 0.70.0 | 0.88.1 |
+| Node.js | 16 (RN 0.70) | 22.13+ (RN 0.88 requires `^22.13.0 \|\| ^24.3.0 \|\| >=26.0.0`) |
+| npm | 8.x | 10.9+ (bundled with Node 22.13) |
+| nvm (Node Version Manager) | any — e.g. `nvm install 16` | any — `nvm install 22.13.0` or newer |
+| Expo SDK (optional) | 47 | latest SDK that ships the RN versions above |
+| TypeScript (optional) | 4.8 | 6.x (built with TS 6.0.3) |
+| JDK | 11 (RN 0.70) | 17 (RN 0.88 Kotlin toolchain) |
+| Gradle | 7.5.1 (RN 0.70) | 9.4.1 |
+| Android Gradle Plugin | 7.2.x | 9.2.1 |
+| Android `minSdkVersion` | 21 | 24 |
+| Android `compileSdkVersion` / `targetSdkVersion` | 31 / 31 | 37 / 36 |
+| Android Studio | Chipmunk (2021.2) | latest stable |
+| iOS deployment target | 12.4 | 15.1 |
+| Xcode | 13 | 16.1 or newer |
+| CocoaPods | 1.11 | latest |
+
+Use nvm to switch Node versions per project:
+
+```sh
+nvm install 22.13.0
+nvm use 22.13.0
+node -v && npm -v
+```
+
+> Maximum values for Android, iOS and Node are read from React Native 0.88.1. They are set by React Native itself, not by this package. For the exact numbers for your RN version, check the [React Native Upgrade Helper](https://react-native-community.github.io/upgrade-helper/).
 
 ---
 

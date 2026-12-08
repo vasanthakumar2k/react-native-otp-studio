@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2
+
+- Docs: added a Version support table (React, React Native, Node, npm, nvm, Gradle, SDK, iOS and Xcode minimum and maximum versions).
+
 ## 1.1.0
 
 Everything new is opt-in. Existing props keep their defaults, so current apps behave the same.
