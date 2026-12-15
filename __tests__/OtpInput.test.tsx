@@ -148,6 +148,29 @@ describe("OtpInput", () => {
     }
   });
 
+  it("Android: BlurComponent is skipped unless androidBlur is set (a live blur there re-blurs every frame)", () => {
+    const { Platform } = require("react-native");
+    const prev = Platform.OS;
+    Platform.OS = "android";
+    try {
+      const Blur = (p: any) => <View testID="blur" {...p} />;
+      const { unmount } = render(<OtpInput length={2} glassEffect BlurComponent={Blur} />);
+      expect(screen.queryAllByTestId("blur")).toHaveLength(0);
+      unmount();
+      render(<OtpInput length={2} glassEffect BlurComponent={Blur} androidBlur />);
+      expect(screen.getAllByTestId("blur")).toHaveLength(2);
+      expect(screen.getAllByTestId("blur")[0].props.experimentalBlurMethod).toBe("dimezisBlurView");
+    } finally {
+      Platform.OS = prev;
+    }
+  });
+
+  it("iOS: BlurComponent always renders and does not get the Android blur method", () => {
+    const Blur = (p: any) => <View testID="blur" {...p} />;
+    render(<OtpInput length={1} glassEffect BlurComponent={Blur} />);
+    expect(screen.getByTestId("blur").props.experimentalBlurMethod).toBeUndefined();
+  });
+
   it("glass cells never use elevation on Android", () => {
     const { Platform } = require("react-native");
     const prev = Platform.OS;

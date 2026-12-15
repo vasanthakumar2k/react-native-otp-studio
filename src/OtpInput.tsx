@@ -110,9 +110,10 @@ function shadowStyle(shadow: OtpShadow): ViewStyle {
   };
 }
 
-function Cursor({ color, height }: { color: string; height: number }) {
+function Cursor({ color, height, blink = true }: { color: string; height: number; blink?: boolean }) {
   const opacity = React.useRef(new Animated.Value(1)).current;
   React.useEffect(() => {
+    if (!blink) return;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(opacity, { toValue: 0, duration: 500, delay: 300, useNativeDriver: true }),
@@ -121,7 +122,7 @@ function Cursor({ color, height }: { color: string; height: number }) {
     );
     loop.start();
     return () => loop.stop();
-  }, [opacity]);
+  }, [opacity, blink]);
   return (
     <Animated.View
       testID="otp-cursor"
@@ -147,6 +148,7 @@ interface CellConfig {
   successColor: string;
   rim: string | null;
   glassOn: boolean;
+  blinkCursor: boolean;
   overflow: ViewStyle | null;
   shadow: ViewStyle | null;
   noElevation: boolean;
@@ -284,7 +286,7 @@ const Cell = React.memo(function Cell({
           </Text>
         )
       ) : isActive && cfg.showCursor && !cfg.disabled ? (
-        <Cursor color={hasError ? cfg.errorColor : cfg.cursorColor} height={cfg.cursorHeight} />
+        <Cursor color={hasError ? cfg.errorColor : cfg.cursorColor} height={cfg.cursorHeight} blink={cfg.blinkCursor} />
       ) : placeholder ? (
         <Text style={[cfg.text, { color: cfg.placeholderColor }]} allowFontScaling={false}>
           {placeholder}
@@ -336,6 +338,7 @@ export const OtpInput = React.forwardRef<OtpInputRef, OtpInputProps>(function Ot
     glassOpacity = 0.18,
     BlurComponent,
     blurIntensity = 30,
+    androidBlur = false,
     fontSize,
     fontWeight = "600",
     fontFamily,
@@ -531,11 +534,18 @@ export const OtpInput = React.forwardRef<OtpInputRef, OtpInputProps>(function Ot
   // Glass is a single flat layer: no brighter top rim and no shadow, so no second tone shows inside the box.
   const rim: string | null = null;
 
+  // A live blur on Android (expo-blur's dimezis method, @react-native-community/blur) re-captures and re-blurs the screen on
+  // every frame for every box, so a blinking cursor or a scale spring keeps the UI thread busy and the app freezes. It is
+  // therefore opt-in on Android (`androidBlur`), and while it is on the cursor stops blinking and the boxes stop scaling.
+  // iOS blur is composited by the GPU and has no such cost.
+  const useBlur = !!(glassEffect && BlurComponent && (Platform.OS !== "android" || androidBlur));
+  const liveBlur = useBlur && Platform.OS === "android";
+
   // The blur sits in its own rounded, clipped layer so it follows the box shape on iOS and Android without clipping the
   // box's own shadow. `experimentalBlurMethod` makes expo-blur really blur on Android (ignored elsewhere).
   const glass = React.useMemo(
     () =>
-      glassEffect && BlurComponent ? (
+      useBlur && BlurComponent ? (
         <View
           pointerEvents="none"
           style={[StyleSheet.absoluteFill, { borderRadius: Math.max(0, radius - bw), overflow: "hidden" }]}
@@ -546,11 +556,11 @@ export const OtpInput = React.forwardRef<OtpInputRef, OtpInputProps>(function Ot
             blurAmount={Math.round(blurIntensity / 3)}
             tint={glassTint}
             blurType={glassTint}
-            experimentalBlurMethod="dimezisBlurView"
+            {...(liveBlur ? { experimentalBlurMethod: "dimezisBlurView" } : null)}
           />
         </View>
       ) : null,
-    [glassEffect, BlurComponent, blurIntensity, glassTint, radius, bw],
+    [useBlur, BlurComponent, blurIntensity, glassTint, radius, bw, liveBlur],
   );
 
   const cfg = React.useMemo<CellConfig>(() => {
@@ -572,10 +582,11 @@ export const OtpInput = React.forwardRef<OtpInputRef, OtpInputProps>(function Ot
       successColor,
       rim,
       glassOn: glassEffect,
+      blinkCursor: !liveBlur,
       overflow: glassEffect || BlurComponent ? { overflow: Platform.OS === "android" ? "hidden" : "visible" } : null,
       shadow: shadowObj && !isUnderline ? shadowStyle(shadowObj) : null,
       noElevation,
-      activeGlow,
+      activeGlow: activeGlow && !liveBlur,
       disabled,
       cellStyle,
       filledCellStyle,
@@ -598,16 +609,16 @@ export const OtpInput = React.forwardRef<OtpInputRef, OtpInputProps>(function Ot
       showCursor,
       cursorColor: resolvedCursor,
       cursorHeight: Math.round(resolvedFontSize * 1.1),
-      animated,
-      entryAnimation,
+      animated: animated && !liveBlur,
+      entryAnimation: liveBlur ? "none" : entryAnimation,
       glass,
     };
   }, [
     width, height, radius, bw, isUnderline, baseBg, activeBackgroundColor, glassActiveFill, backgroundColor, filledBackgroundColor, baseBorder,
     activeBorderColor, filledBorderColor, errorColor, successColor, rim, glassEffect, BlurComponent, shadow,
-    noElevation, activeGlow, disabled, cellStyle, filledCellStyle, activeCellStyle, errorCellStyle, successCellStyle,
+    noElevation, activeGlow, liveBlur, disabled, cellStyle, filledCellStyle, activeCellStyle, errorCellStyle, successCellStyle,
     baseText, maskChar, resolvedFontSize, fontWeight, fontFamily, textStyle, resolvedPlaceholder, showCursor,
-    resolvedCursor, animated, entryAnimation, glass,
+    resolvedCursor, animated, liveBlur, entryAnimation, glass,
   ]);
 
   const placeholderChars = placeholder ? Array.from(placeholder) : [];

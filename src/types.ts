@@ -129,6 +129,12 @@ export interface OtpInputProps {
   BlurComponent?: React.ComponentType<any>;
   /** Passed to BlurComponent as `intensity` and `blurAmount`. Default 30. */
   blurIntensity?: number;
+  /**
+   * Android only. Use `BlurComponent` for a live blur on Android too. Default `false`: Android shows the translucent glass
+   * without a live blur, because a live blur there re-blurs every frame for every box and can make the app hang.
+   * When enabled the cursor stops blinking and the boxes stop scaling so the blur is not redrawn constantly.
+   */
+  androidBlur?: boolean;
 
   /* Text */
   fontSize?: number;

@@ -212,12 +212,15 @@ import { BlurView } from "expo-blur";                    // Expo
 | `glassOpacity` | `0.18` | How solid the glass fill is (0–1) |
 | `BlurComponent` | none | Optional real blur component, rendered inside each box |
 | `blurIntensity` | `30` | Sent to `BlurComponent` as `intensity` (expo-blur) and `blurAmount` (community blur) |
+| `androidBlur` | `false` | Android only: turn the live blur on (can be heavy, see the note below) |
 
 > 🛠️ Clean Android glass (no dark inner square) from **v1.0.2**
 
 With `glassEffect` on, each box is one flat translucent pane, like the keys of the iOS dial pad: an even see-through fill, a hairline border, and a slightly brighter fill while the box is active. There is no inner shine band and no shadow, so no second tone shows inside the box (and Android never draws a dark inner square from `elevation`). **No extra dependency is needed.** `BlurComponent` only adds a true background blur on top. Pass `shadow`, `backgroundColor`, `borderColor` or `activeBackgroundColor` to override any part.
 
-Glass works with every `shape` (`square`, `rounded`, `circle`, `pill`, `underline`) and every `type`, on iOS and Android. `BlurComponent` is clipped to the box shape on both platforms; with `expo-blur` the package also sets `experimentalBlurMethod` so the blur works on Android (SDK 51+).
+Glass works with every `shape` (`square`, `rounded`, `circle`, `pill`, `underline`) and every `type`, on iOS and Android. `BlurComponent` is clipped to the box shape on both platforms.
+
+> **Android performance:** a live blur on Android re-blurs the screen every frame for every box and can freeze the app. So on Android `BlurComponent` is ignored (you still get the translucent glass) unless you pass `androidBlur`. With `androidBlur` the cursor stops blinking and the box scale, entry animation and glow are turned off so the blur is not redrawn constantly. The keyboard sliding in and the system caret blink still redraw the screen, so a live blur on Android can still feel heavy: leave `androidBlur` off unless you have tested it on your target devices. Keep `length` small (4 to 6) and test on a real device. iOS blur is cheap and always on.
 
 > **Tip:** glass looks best over an image, gradient or colorful background, and the digits are white. On a plain white screen use `glassTint="dark"` and pass `textColor`.
 

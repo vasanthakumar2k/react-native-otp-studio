@@ -8,7 +8,8 @@ Glass effect redesign. Same props, new look.
 - Active, error and success boxes get a slightly thicker border; the active box gets a slightly brighter fill.
 - Works on every shape (square, rounded, circle, pill, underline) and every input type, on iOS and Android.
 - Light glass digits are now white (like the dial pad) with a faint text shadow so they stay readable over bright photos. Pass `textColor` to change it.
-- `BlurComponent` is clipped to the box shape on iOS and Android, and expo-blur gets `experimentalBlurMethod` so it really blurs on Android.
+- `BlurComponent` is clipped to the box shape on iOS and Android.
+- Fix: the app could hang on Android with a blur view. A live blur there re-blurs the screen every frame for every box, and the blinking cursor and scale animation kept it re-drawing. On Android `BlurComponent` is now opt-in with the new `androidBlur` prop; while it is on, the cursor stops blinking and the box scale, entry animation and glow are turned off. iOS is unchanged.
 
 ## 1.1.2
 
