@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.4
+
+- Fix: the app could hang on Android while typing when a blur view was used. A live blur there re-blurs the screen every frame for every box, and the keyboard slide, the caret blink and the cell animations kept it re-drawing. On Android `BlurComponent` is now ignored unless you pass the new `androidBlur` prop (you still get the translucent glass). With `androidBlur` on, the cursor stops blinking and the box scale, entry animation and glow are turned off. iOS is unchanged.
+- Test: render stability tests for the glass path.
+
 ## 1.1.3
 
 Glass effect redesign. Same props, new look.
@@ -9,7 +14,6 @@ Glass effect redesign. Same props, new look.
 - Works on every shape (square, rounded, circle, pill, underline) and every input type, on iOS and Android.
 - Light glass digits are now white (like the dial pad) with a faint text shadow so they stay readable over bright photos. Pass `textColor` to change it.
 - `BlurComponent` is clipped to the box shape on iOS and Android.
-- Fix: the app could hang on Android with a blur view. A live blur there re-blurs the screen every frame for every box, and the blinking cursor and scale animation kept it re-drawing. On Android `BlurComponent` is now opt-in with the new `androidBlur` prop; while it is on, the cursor stops blinking and the box scale, entry animation and glow are turned off. iOS is unchanged.
 
 ## 1.1.2
 
