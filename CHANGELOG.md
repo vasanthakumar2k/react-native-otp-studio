@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.3
+
+Glass effect redesign. Same props, new look.
+
+- Glass now looks like the iOS dial pad keys: one flat translucent pane with a hairline border. Removed the brighter top rim and the default glass shadow, which showed up as a second tone inside the box.
+- Active, error and success boxes get a slightly thicker border; the active box gets a slightly brighter fill.
+- Works on every shape (square, rounded, circle, pill, underline) and every input type, on iOS and Android.
+- Light glass digits are now white (like the dial pad) with a faint text shadow so they stay readable over bright photos. Pass `textColor` to change it.
+- `BlurComponent` is clipped to the box shape on iOS and Android, and expo-blur gets `experimentalBlurMethod` so it really blurs on Android.
+
 ## 1.1.2
 
 - Docs: added a Version support table (React, React Native, Node, npm, nvm, Gradle, SDK, iOS and Xcode minimum and maximum versions).

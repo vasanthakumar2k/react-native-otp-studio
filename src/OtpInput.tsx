@@ -146,6 +146,7 @@ interface CellConfig {
   errorColor: string;
   successColor: string;
   rim: string | null;
+  glassOn: boolean;
   overflow: ViewStyle | null;
   shadow: ViewStyle | null;
   noElevation: boolean;
@@ -248,7 +249,7 @@ const Cell = React.memo(function Cell({
     { width: cfg.width, height: cfg.height, backgroundColor: bg, borderRadius: cfg.radius },
     cfg.isUnderline
       ? { borderBottomWidth: isActive ? cfg.bw + 1 : cfg.bw, borderColor: border }
-      : { borderWidth: cfg.bw, borderColor: border },
+      : { borderWidth: cfg.glassOn && (isActive || hasError || isSuccess) ? cfg.bw + 0.5 : cfg.bw, borderColor: border },
     cfg.rim && border === cfg.border ? { borderTopColor: cfg.rim } : null,
     cfg.overflow,
     cfg.shadow,
@@ -503,14 +504,22 @@ export const OtpInput = React.forwardRef<OtpInputRef, OtpInputProps>(function Ot
   const width = cellWidth ?? dims.width;
   const height = cellHeight ?? dims.height;
   const radius = borderRadius ?? dims.radius;
-  const bw = borderWidth ?? (isUnderline ? 2 : 1.5);
+  const bw = borderWidth ?? (isUnderline ? 2 : glassEffect ? 1 : 1.5);
   const resolvedFontSize = fontSize ?? Math.round(Math.min(width, height) * 0.42);
 
   const glassFill =
     glassTint === "dark" ? `rgba(17,24,39,${Math.min(1, glassOpacity + 0.2)})` : `rgba(255,255,255,${glassOpacity})`;
-  const glassBorder = glassTint === "dark" ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.45)";
+  // Like the iOS dial pad: one flat translucent pane, a hairline border, and a slightly brighter pane while a box is active.
+  const glassBorder = isUnderline
+    ? glassTint === "dark" ? "rgba(255,255,255,0.4)" : "rgba(255,255,255,0.7)"
+    : glassTint === "dark" ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,0.3)";
+  const glassActiveFill =
+    glassTint === "dark" ? `rgba(255,255,255,0.14)` : `rgba(255,255,255,${Math.min(1, glassOpacity + 0.16)})`;
 
-  const baseText = textColor ?? (glassEffect && glassTint === "dark" ? "#FFFFFF" : DEFAULTS.textColor);
+  const baseText = textColor ?? (glassEffect ? "#FFFFFF" : DEFAULTS.textColor);
+  // Over a bright photo white digits can wash out, so default glass digits get a faint shadow (both platforms).
+  const glassTextShadow: TextStyle | null =
+    glassEffect && textColor == null ? { textShadowColor: "rgba(0,0,0,0.28)", textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } } : null;
   const baseBg = backgroundColor ?? (glassEffect ? glassFill : isUnderline ? "transparent" : DEFAULTS.backgroundColor);
   const baseBorder = borderColor ?? (glassEffect ? glassBorder : DEFAULTS.borderColor);
   const resolvedCursor = cursorColor ?? activeBorderColor;
@@ -519,31 +528,34 @@ export const OtpInput = React.forwardRef<OtpInputRef, OtpInputProps>(function Ot
   // Android draws `elevation` shadows behind the view, so they show through a
   // translucent glass fill as a dark inner square. Glass cells skip elevation on Android.
   const noElevation = glassEffect && Platform.OS === "android";
-  // Subtle brighter top rim gives the glass its shine without an extra overlay layer.
-  const rim =
-    glassEffect && !isUnderline && borderColor == null
-      ? glassTint === "dark"
-        ? "rgba(255,255,255,0.32)"
-        : "rgba(255,255,255,0.75)"
-      : null;
+  // Glass is a single flat layer: no brighter top rim and no shadow, so no second tone shows inside the box.
+  const rim: string | null = null;
 
+  // The blur sits in its own rounded, clipped layer so it follows the box shape on iOS and Android without clipping the
+  // box's own shadow. `experimentalBlurMethod` makes expo-blur really blur on Android (ignored elsewhere).
   const glass = React.useMemo(
     () =>
       glassEffect && BlurComponent ? (
-        <BlurComponent
-          style={StyleSheet.absoluteFill}
-          intensity={blurIntensity}
-          blurAmount={Math.round(blurIntensity / 3)}
-          tint={glassTint}
-          blurType={glassTint}
-        />
+        <View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, { borderRadius: Math.max(0, radius - bw), overflow: "hidden" }]}
+        >
+          <BlurComponent
+            style={StyleSheet.absoluteFill}
+            intensity={blurIntensity}
+            blurAmount={Math.round(blurIntensity / 3)}
+            tint={glassTint}
+            blurType={glassTint}
+            experimentalBlurMethod="dimezisBlurView"
+          />
+        </View>
       ) : null,
-    [glassEffect, BlurComponent, blurIntensity, glassTint],
+    [glassEffect, BlurComponent, blurIntensity, glassTint, radius, bw],
   );
 
   const cfg = React.useMemo<CellConfig>(() => {
     const shadowObj: OtpShadow | null =
-      shadow === true ? DEFAULT_SHADOW : shadow || (glassEffect && !noElevation ? { opacity: 0.12, radius: 12, elevation: 0 } : null);
+      shadow === true ? DEFAULT_SHADOW : shadow || null;
     return {
       width,
       height,
@@ -551,7 +563,7 @@ export const OtpInput = React.forwardRef<OtpInputRef, OtpInputProps>(function Ot
       bw,
       isUnderline,
       bg: baseBg,
-      activeBg: activeBackgroundColor,
+      activeBg: activeBackgroundColor ?? (glassEffect && backgroundColor == null ? glassActiveFill : undefined),
       filledBg: filledBackgroundColor,
       border: baseBorder,
       activeBorder: activeBorderColor,
@@ -559,6 +571,7 @@ export const OtpInput = React.forwardRef<OtpInputRef, OtpInputProps>(function Ot
       errorColor,
       successColor,
       rim,
+      glassOn: glassEffect,
       overflow: glassEffect || BlurComponent ? { overflow: Platform.OS === "android" ? "hidden" : "visible" } : null,
       shadow: shadowObj && !isUnderline ? shadowStyle(shadowObj) : null,
       noElevation,
@@ -578,6 +591,7 @@ export const OtpInput = React.forwardRef<OtpInputRef, OtpInputProps>(function Ot
           textAlign: "center",
           includeFontPadding: false,
         },
+        glassTextShadow,
         textStyle,
       ],
       placeholderColor: resolvedPlaceholder,
@@ -589,7 +603,7 @@ export const OtpInput = React.forwardRef<OtpInputRef, OtpInputProps>(function Ot
       glass,
     };
   }, [
-    width, height, radius, bw, isUnderline, baseBg, activeBackgroundColor, filledBackgroundColor, baseBorder,
+    width, height, radius, bw, isUnderline, baseBg, activeBackgroundColor, glassActiveFill, backgroundColor, filledBackgroundColor, baseBorder,
     activeBorderColor, filledBorderColor, errorColor, successColor, rim, glassEffect, BlurComponent, shadow,
     noElevation, activeGlow, disabled, cellStyle, filledCellStyle, activeCellStyle, errorCellStyle, successCellStyle,
     baseText, maskChar, resolvedFontSize, fontWeight, fontFamily, textStyle, resolvedPlaceholder, showCursor,

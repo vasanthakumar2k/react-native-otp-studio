@@ -128,6 +128,26 @@ describe("OtpInput", () => {
     expect(screen.getAllByTestId("blur")).toHaveLength(2);
   });
 
+  it("glass is one flat pane: hairline border, no rim, no shadow", () => {
+    render(<OtpInput length={2} glassEffect autoFocus />);
+    const cell = flat("otp-input-cell-1");
+    expect(cell.borderWidth).toBe(1);
+    expect(cell.shadowOpacity ?? 0).toBe(0);
+    expect(cell.borderTopColor).toBeUndefined();
+    expect(flat("otp-input-cell-0").backgroundColor).toBe("rgba(255,255,255,0.18)");
+  });
+
+  it("glass works on every shape and uses white digits", () => {
+    for (const shape of ["square", "rounded", "circle", "pill", "underline"] as const) {
+      const { unmount } = render(<OtpInput length={1} glassEffect shape={shape} defaultValue="7" testID={"g-" + shape} />);
+      const cell = flat("g-" + shape + "-cell-0");
+      expect(cell.backgroundColor).toBe("rgba(255,255,255,0.18)");
+      const text = screen.getByTestId("g-" + shape + "-cell-0").findAll((n: any) => n.type === "Text")[0];
+      expect(StyleSheet.flatten(text.props.style).color).toBe("#FFFFFF");
+      unmount();
+    }
+  });
+
   it("glass cells never use elevation on Android", () => {
     const { Platform } = require("react-native");
     const prev = Platform.OS;

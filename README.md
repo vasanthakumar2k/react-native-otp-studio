@@ -186,7 +186,7 @@ You can still override any of them with `borderRadius`, `cellWidth`, `cellHeight
 
 ## Glass effect
 
-<img src="https://raw.githubusercontent.com/vasanthakumar2k/react-native-otp-studio/main/docs/images/glass.png" width="560" alt="glass effect light, dark and with blur" />
+<img src="https://raw.githubusercontent.com/vasanthakumar2k/react-native-otp-studio/main/docs/images/glass.png" width="720" alt="iOS-style glass OTP boxes over a desert photo and dark colour shapes" />
 
 ```tsx
 // 1. Light glass (default tint)
@@ -208,16 +208,18 @@ import { BlurView } from "expo-blur";                    // Expo
 | Prop | Default | What it does |
 | --- | --- | --- |
 | `glassEffect` | `false` | Turns on the frosted glass look |
-| `glassTint` | `"light"` | `"light"` = white frost, `"dark"` = smoky frost with white text |
+| `glassTint` | `"light"` | `"light"` = white frost, `"dark"` = smoky frost. Digits are white on both |
 | `glassOpacity` | `0.18` | How solid the glass fill is (0–1) |
 | `BlurComponent` | none | Optional real blur component, rendered inside each box |
 | `blurIntensity` | `30` | Sent to `BlurComponent` as `intensity` (expo-blur) and `blurAmount` (community blur) |
 
 > 🛠️ Clean Android glass (no dark inner square) from **v1.0.2**
 
-With `glassEffect` on, the box gets a translucent fill, a light border with a brighter top rim, and (on iOS) a soft shadow. On Android, glass cells never use `elevation`, because Android draws that shadow behind the translucent fill and it shows through as a dark inner square. **No extra dependency is needed.** `BlurComponent` only adds a true background blur on top.
+With `glassEffect` on, each box is one flat translucent pane, like the keys of the iOS dial pad: an even see-through fill, a hairline border, and a slightly brighter fill while the box is active. There is no inner shine band and no shadow, so no second tone shows inside the box (and Android never draws a dark inner square from `elevation`). **No extra dependency is needed.** `BlurComponent` only adds a true background blur on top. Pass `shadow`, `backgroundColor`, `borderColor` or `activeBackgroundColor` to override any part.
 
-> **Tip:** glass looks best over an image, gradient or colorful background. On a plain white screen, use `glassTint="dark"`.
+Glass works with every `shape` (`square`, `rounded`, `circle`, `pill`, `underline`) and every `type`, on iOS and Android. `BlurComponent` is clipped to the box shape on both platforms; with `expo-blur` the package also sets `experimentalBlurMethod` so the blur works on Android (SDK 51+).
+
+> **Tip:** glass looks best over an image, gradient or colorful background, and the digits are white. On a plain white screen use `glassTint="dark"` and pass `textColor`.
 
 ---
 
